@@ -13,7 +13,7 @@ from kanadeus.score import read_dynamics, read_parts, read_score, read_settings,
 
 p = argparse.ArgumentParser(description="楽譜 → 演奏 → 音 → ミックス → 測定")
 p.add_argument("work", type=Path)
-p.add_argument("--seed", type=int, default=1)
+p.add_argument("--seed", type=int, default=1, help="番号を変えると、ai の弾き方が変わる")
 p.add_argument("--performer", choices=["ai", "steady", "both"], default="both", help="ai=演奏 AI と直し、steady=AI なし")
 p.add_argument("--sound", choices=sound.SOUNDS, default="moonlight")
 p.add_argument("--replay", action="store_true", help="保存済みの AI の演奏を使い、弾き直さない")
