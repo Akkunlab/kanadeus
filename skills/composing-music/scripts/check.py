@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from kanade.perform import clock, steady
-from kanade.score import read_dynamics, read_parts, read_score, read_settings
+from kanadeus.perform import clock, steady
+from kanadeus.score import read_dynamics, read_parts, read_score, read_settings
 
 NAMES = "C C# D Eb E F F# G Ab A Bb B".split()
 RANGES = {"violin": (55, 86), "viola": (48, 86), "cello": (36, 77), "contrabass": (24, 60)}

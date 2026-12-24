@@ -1,6 +1,6 @@
 <div align="center">
 
-# kanade
+# kanadeus
 
 **AI が書いた曲を、本物の楽器の録音で鳴らす。**
 
@@ -41,8 +41,8 @@ flowchart LR
 **1. 取ってきて、残響を組み立てる**
 
 ```sh
-git clone https://github.com/Akkunlab/kanade.git
-cd kanade
+git clone https://github.com/Akkunlab/kanadeus.git
+cd kanadeus
 uv sync
 (cd vendor/airwindows && g++ -O2 -shared -fPIC -w -o verbity2.so shim.cpp Verbity2.cpp Verbity2Proc.cpp)
 ```
@@ -154,7 +154,7 @@ mp3 も要るときは `--mp3` を付けます（ffmpeg が要ります）。
 
 ```
 make.py            楽譜から wav までを通して作り、音量や明るさを測る
-kanade/
+kanadeus/
 ├── score.py       楽譜を読む
 ├── perform.py     演奏。steady の規則と、演奏 AI の出力の直し
 ├── align.py       楽譜の音と、弾いた音を対応させる
@@ -176,7 +176,7 @@ vendor/            同梱しているほかの人のコード
 
 ## 出典・ライセンス
 
-kanade のコードは [MIT](LICENSE) です。録音とモデルは、それぞれの配布元の条件に従います。
+kanadeus のコードは [MIT](LICENSE) です。録音とモデルは、それぞれの配布元の条件に従います。
 
 | 使っている物 | 作者 | ライセンス |
 | --- | --- | --- |

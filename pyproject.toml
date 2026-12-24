@@ -1,5 +1,5 @@
 [project]
-name = "kanade"
+name = "kanadeus"
 version = "0.1.0"
 description = "楽譜のテキストから、ピアノと弦の曲を鳴らす"
 readme = "README.md"
