@@ -1,3 +1,4 @@
+// VST SDK なしで Verbity2 を組み立てるための、最小の代わり。kanade で書いた物で、VST SDK も Airwindows のコードも含まない
 #pragma once
 #define __audioeffect__
 #include <cstdint>
