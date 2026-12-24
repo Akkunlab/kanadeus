@@ -19,6 +19,7 @@
 
 - 強弱は `score.txt` に `dyn 1:pp 16:mp 32:f` のように「小節:記号」で書く（`ppp`〜`ff`。間はなめらかにつなぐ）。書かなければ、`steady` は音の厚みと高さで決め、`ai` は演奏 AI に任せる
 - パート名が大文字（`R` `M` `L`）ならピアノ、`violin` `violin2` `viola` `cello` `contrabass` なら弦。弦のパートが無い曲はピアノだけで鳴る
+- `violin_short` `viola_short` `cello_short` は、弓を弾ませて短く弾く音。刻みに使う。鳴る長さは録音で決まり、楽譜の長さでは変わらない
 - 小節をまたぐ音は `G4:4~ | G4:2` のように `~` でつなぐ
 - `steady` は、ペダルを小節の頭で踏み替える。1 小節に和音が 2 つ以上ある曲は、ピアノの低音を `B` というパートに分けて書く。低音は次の低音まで残り、ペダルはそこで踏み替わる
 - 弦全体の大きさは `mix.under` の `db`（ピアノよりどれだけ小さいか）、パートごとの大きさと左右の位置は `bowed.py` の `SEATS` で変える
@@ -42,6 +43,6 @@ uv sync
 録音とモデルは大きいので Git に入れていない。次の場所から取って置く。
 
 - ピアノ（Moonlight、833MB）: https://archive.org/download/httpswww.ir.isas.jaxa.jpcyamauchaccuratesalamander/MoonlightSalamanderGrandPianoV6.3_48khz24bit_flac.zip を展開し、`48khz24bit` や `sfz_daw` が `sounds/moonlight` の直下に来るように置く
-- 弦（VSCO 2、228MB）: https://github.com/sgossner/VSCO-2-CE の `SFZ` ブランチから、`bowed.py` の `SEATS` にある 4 つの `.sfz` と、それが読む `Strings` の録音を、フォルダの形のまま `sounds/vsco2` に置く
+- 弦（VSCO 2、285MB）: https://github.com/sgossner/VSCO-2-CE の `SFZ` ブランチから、`bowed.py` の `SEATS` にある 7 つの `.sfz` と、それが読む `Strings` の録音を、フォルダの形のまま `sounds/vsco2` に置く
 - 演奏 AI のモデル（259MB）: Hugging Face の `yhj137/pianist-transformer-rendering` を `models/pianist` に置く
 - 元の Salamander（`--sound salamander` を使うときだけ）: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html から 44.1kHz・16bit の版を取り、`SalamanderGrandPianoV3Retuned.sfz` が `sounds/salamander` の直下に来るように置く
