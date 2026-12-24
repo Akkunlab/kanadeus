@@ -1,4 +1,4 @@
-// Verbity2 を Python から呼ぶための入口。kanade で書いた物
+// Verbity2 を Python から呼ぶための入口。kanadeus で書いた物
 #include "audioeffectx.h"
 #include "Verbity2.h"
 extern "C" void verbity2(double *l, double *r, int n, float size, float sustain, float mulch) {

@@ -1,4 +1,4 @@
-# kanade の例の曲。8 小節
+# kanadeus の例の曲。8 小節
 tempo 76
 dyn 1:p 4:mp 6:f 8:p
 

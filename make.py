@@ -6,10 +6,10 @@ from pathlib import Path
 import soundfile as sf
 from miditoolkit import MidiFile
 
-from kanade import bowed, ear, mix, sound
-from kanade.perform import clock, expressive, pianist_transformer, steady
-from kanade.reverb import room
-from kanade.score import read_dynamics, read_parts, read_score, read_settings, to_midi
+from kanadeus import bowed, ear, mix, sound
+from kanadeus.perform import clock, expressive, pianist_transformer, steady
+from kanadeus.reverb import room
+from kanadeus.score import read_dynamics, read_parts, read_score, read_settings, to_midi
 
 p = argparse.ArgumentParser(description="楽譜 → 演奏 → 音 → ミックス → 測定")
 p.add_argument("work", type=Path)

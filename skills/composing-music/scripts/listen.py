@@ -8,8 +8,8 @@ import pyloudnorm as pyln
 import soundfile as sf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from kanade.perform import clock, steady
-from kanade.score import read_dynamics, read_parts, read_score, read_settings
+from kanadeus.perform import clock, steady
+from kanadeus.score import read_dynamics, read_parts, read_score, read_settings
 
 
 def db(x):
