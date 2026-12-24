@@ -25,7 +25,7 @@ def fit_tempo(score_notes, performed, tempo, hold=False):
     pairs = match(score_notes, inst.notes)
     beats, onsets = onset_curve(pairs, 0.001)
     k = (beats[-1] - beats[0]) * 60 / tempo / (onsets[-1] - onsets[0])
-    t0 = inst.notes[0].start * 0.001
+    t0 = min(n.start for n in inst.notes) * 0.001
     at = lambda tick: max(0.0, (tick * 0.001 - t0) * k + 0.3)
     ends = {id(n): n.end for n in inst.notes}
     if hold:
