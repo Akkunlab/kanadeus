@@ -7,3 +7,6 @@ vendor/pianoteq/
 *.mid
 sounds/
 *.so
+
+# 手順書の、自分用の設定（曲の置き場所など）
+skills/*/local.md
