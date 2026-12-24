@@ -99,7 +99,7 @@ def clock(score_notes, notes):
     return np.r_[beats, beats[-1] + 8], np.r_[seconds, seconds[-1] + 8 * pace]
 
 
-def steady(score_notes, tempo, seed=1, dynamics=(), turns=()):
+def steady(score_notes, tempo, seed=1, dynamics=(), turns=(), sway=0.1):
     length = max(s + d for s, d, _ in score_notes)
     bars = int(length / 4)
     in_bar = [[(s, p) for s, _, p in score_notes if b * 4 <= s < b * 4 + 4] for b in range(bars)]
@@ -108,7 +108,7 @@ def steady(score_notes, tempo, seed=1, dynamics=(), turns=()):
     weight = (weight - weight.min()) / max(np.ptp(weight), 1e-9)
 
     grid = np.arange(0, length + 0.01, 0.25)
-    slow = 1 + 0.10 * np.exp(-(((grid % 16 - 16) / 1.2) ** 2)) + 0.35 * np.clip((grid - (length - 8)) / 8, 0, 1) ** 2
+    slow = 1 + sway * np.exp(-(((grid % 16 - 16) / 1.2) ** 2)) + 0.35 * np.clip((grid - (length - 8)) / 8, 0, 1) ** 2
     seconds = np.r_[0, np.cumsum(slow[:-1] * 0.25 * 60 / tempo)]
     seconds *= length * 60 / tempo / seconds[-1]
     at = lambda beat: float(np.interp(beat, grid, seconds)) + 0.3

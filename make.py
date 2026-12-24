@@ -9,7 +9,7 @@ from miditoolkit import MidiFile
 from kanade import bowed, ear, mix, sound
 from kanade.perform import clock, expressive, pianist_transformer, steady
 from kanade.reverb import room
-from kanade.score import read_dynamics, read_parts, read_score, to_midi
+from kanade.score import read_dynamics, read_parts, read_score, read_settings, to_midi
 
 p = argparse.ArgumentParser(description="楽譜 → 演奏 → 音 → ミックス → 測定")
 p.add_argument("work", type=Path)
@@ -24,6 +24,7 @@ out = a.work / "out"
 out.mkdir(exist_ok=True)
 tempo, score = read_score(a.work / "score.txt")
 dynamics = read_dynamics(a.work / "score.txt")
+settings = read_settings(a.work / "score.txt")
 parts = read_parts(a.work / "score.txt")[1]
 strings = {name: notes for name, notes in parts.items() if name in bowed.SEATS}
 bass = [start for start, _, _ in parts.get("B", [])]
@@ -36,14 +37,14 @@ def ai():
     return expressive(score, tempo, MidiFile(str(saved)), dynamics)
 
 
-takes = {"ai": (f"ai_{a.seed}", ai), "steady": ("steady", lambda: steady(score, tempo, dynamics=dynamics, turns=bass))}
+takes = {"ai": (f"ai_{a.seed}", ai), "steady": ("steady", lambda: steady(score, tempo, dynamics=dynamics, turns=bass, sway=settings["sway"]))}
 for name in ["steady", "ai"] if a.performer == "both" else [a.performer]:
     label, perform = takes[name]
     notes, pedals = perform()
     audio = mix.narrow(room(sound.SOUNDS[a.sound](notes, pedals), sound.SR))
     if strings:
         stems = bowed.strings(strings, clock(score, notes), dynamics or [(0, 54)], audio.shape[1])
-        audio += mix.under(room(stems, sound.SR, amount_db=-5), audio, sound.SR)
+        audio += mix.under(room(stems, sound.SR, amount_db=-5), audio, sound.SR, settings["strings"])
     audio = mix.level(mix.finish(audio, sound.SR), sound.SR)
     wav = out / f"{label}_{a.sound}.wav"
     sf.write(wav, audio.T, sound.SR, subtype="PCM_24")
