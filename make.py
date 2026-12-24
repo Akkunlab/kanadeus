@@ -24,7 +24,9 @@ out = a.work / "out"
 out.mkdir(exist_ok=True)
 tempo, score = read_score(a.work / "score.txt")
 dynamics = read_dynamics(a.work / "score.txt")
-strings = {name: notes for name, notes in read_parts(a.work / "score.txt")[1].items() if name in bowed.SEATS}
+parts = read_parts(a.work / "score.txt")[1]
+strings = {name: notes for name, notes in parts.items() if name in bowed.SEATS}
+bass = [start for start, _, _ in parts.get("B", [])]
 
 
 def ai():
@@ -34,7 +36,7 @@ def ai():
     return expressive(score, tempo, MidiFile(str(saved)), dynamics)
 
 
-takes = {"ai": (f"ai_{a.seed}", ai), "steady": ("steady", lambda: steady(score, tempo, dynamics=dynamics))}
+takes = {"ai": (f"ai_{a.seed}", ai), "steady": ("steady", lambda: steady(score, tempo, dynamics=dynamics, turns=bass))}
 for name in ["steady", "ai"] if a.performer == "both" else [a.performer]:
     label, perform = takes[name]
     notes, pedals = perform()

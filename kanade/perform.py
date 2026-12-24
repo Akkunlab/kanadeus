@@ -99,7 +99,7 @@ def clock(score_notes, notes):
     return np.r_[beats, beats[-1] + 8], np.r_[seconds, seconds[-1] + 8 * pace]
 
 
-def steady(score_notes, tempo, seed=1, dynamics=()):
+def steady(score_notes, tempo, seed=1, dynamics=(), turns=()):
     length = max(s + d for s, d, _ in score_notes)
     bars = int(length / 4)
     in_bar = [[(s, p) for s, _, p in score_notes if b * 4 <= s < b * 4 + 4] for b in range(bars)]
@@ -125,5 +125,6 @@ def steady(score_notes, tempo, seed=1, dynamics=()):
         start = at(s) + (0 if lead else 0.012) + rng.normal(0, 0.004)
         notes.append((max(0, start), at(s + d), p, int(np.clip(velocity, 20, 95))))
     notes.sort()
-    pedals = [x for b in range(bars) for x in ((at(b * 4) + 0.02, 0), (at(b * 4) + 0.14, 127))]
+    turns = turns or [b * 4 for b in range(bars)]
+    pedals = [x for beat in turns for x in ((at(beat) + 0.02, 0), (at(beat) + 0.14, 127))]
     return notes, clear_pedal(notes, pedals)
