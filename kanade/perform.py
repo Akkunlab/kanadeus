@@ -121,7 +121,7 @@ def steady(score_notes, tempo, seed=1, dynamics=(), turns=()):
         velocity = (56 if lead else 40) + 24 * np.interp(s / 4, np.arange(bars) + 0.5, weight)
         if dynamics:
             velocity = np.interp(s, *zip(*dynamics)) * (1 if lead else 0.74)
-        velocity += (2 if s % 4 == 0 else 0) + rng.normal(0, 1.5)
+        velocity += (2 if s % 4 == 0 else 0) - (6 if d < 0.5 else 0) + rng.normal(0, 1.5)
         start = at(s) + (0 if lead else 0.012) + rng.normal(0, 0.004)
         notes.append((max(0, start), at(s + d), p, int(np.clip(velocity, 20, 95))))
     notes.sort()
