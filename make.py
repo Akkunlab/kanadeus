@@ -17,6 +17,7 @@ p.add_argument("--seed", type=int, default=1)
 p.add_argument("--performer", choices=["ai", "steady", "both"], default="both", help="ai=演奏 AI と直し、steady=AI なし")
 p.add_argument("--sound", choices=sound.SOUNDS, default="moonlight")
 p.add_argument("--replay", action="store_true", help="保存済みの AI の演奏を使い、弾き直さない")
+p.add_argument("--mp3", action="store_true", help="wav と一緒に mp3 も書き出す")
 a = p.parse_args()
 
 out = a.work / "out"
@@ -44,5 +45,8 @@ for name in ["steady", "ai"] if a.performer == "both" else [a.performer]:
     audio = mix.level(mix.finish(audio, sound.SR), sound.SR)
     wav = out / f"{label}_{a.sound}.wav"
     sf.write(wav, audio.T, sound.SR, subtype="PCM_24")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-b:a", "256k", wav.with_suffix(".mp3")], check=True)
+    mp3 = wav.with_suffix(".mp3")
+    mp3.unlink(missing_ok=True)
+    if a.mp3:
+        subprocess.run(["ffmpeg", "-v", "error", "-i", wav, "-b:a", "256k", mp3], check=True)
     print(wav, json.dumps(ear.listen(wav, score[-1][0] * 60 / tempo), ensure_ascii=False), flush=True)
