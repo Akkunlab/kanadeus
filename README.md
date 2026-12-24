@@ -1,49 +1,205 @@
+<div align="center">
+
 # kanade
 
-作品に入れる音楽を、コードから作るための小さな部品。楽譜・演奏・音・ミックスを分け、どれか 1 つだけ差し替えられる。
+**AI が書いた曲を、本物の楽器の録音で鳴らす。**
 
-```sh
-.venv/bin/python make.py <曲のフォルダ> --seed 3            # AI なし（steady）と AI あり（ai）の 2 本を作って測る
-.venv/bin/python make.py <曲のフォルダ> --seed 3 --replay   # 保存済みの AI の演奏を使い、弾き直さない
+楽譜のテキストからピアノと弦の曲を wav にする道具と、AI に作曲の進め方を教える手順書。
+
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-Skill-D97757?logo=claude&logoColor=white)](skills/composing-music/SKILL.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
+</div>
+
+---
+
+- **楽譜はただのテキスト** — `C5:1.5 D5:.5` のように音名と拍数を書く。AI が書けて、人が読めて、直した所が差分で見える
+- **鳴るのは本物の楽器** — グランドピアノと、バイオリン・ビオラ・チェロ・コントラバスの録音を使う。シンセサイザーの音は使わない
+- **同じ楽譜からは同じ音** — 作り直しても変わらない。1 か所だけ変えて聴き比べれば、何が効いたかが分かる
+- **選ぶのは人の耳** — 手順書は AI に候補を何本も書かせ、どれがどれかを伏せて渡させる。AI が測るのは、音割れや、ほかの曲に似すぎていないかだけ
+
+## しくみ
+
+```mermaid
+flowchart LR
+    SCORE["楽譜<br/>音名と拍数のテキスト"] --> PLAY["演奏<br/>強弱・ゆれ・ペダル"]
+    PLAY --> PIANO["ピアノの録音"]
+    PLAY --> BOWED["弦の録音"]
+    PIANO --> MIX["残響・ミックス"]
+    BOWED --> MIX
+    MIX --> WAV["wav"]
+    WAV -. "人が聴いて選び、AI が直す" .-> SCORE
 ```
 
-| 段 | ファイル | 今の中身 |
-| --- | --- | --- |
-| 楽譜 | `<曲のフォルダ>/score.txt` | 音名と拍数のテキスト |
-| 演奏 | `kanade/perform.py` | `ai`: Pianist Transformer（Apache 2.0、`vendor/` に同梱）＋直し / `steady`: AI なしの決まり |
-| 音 | `kanade/sound.py` | sfizz ＋ Moonlight-Salamander V6.3（CC BY 3.0。曲を出すときは Chisato Yamauchi と Alexander Holm の表示が要る）。`--sound salamander` で元の音源 |
-| 弦 | `kanade/bowed.py` | VSCO 2 Community Edition（CC0。義務ではないが、作者が Versilian Studios / Sam Gossner と Ivy Audio / Simon Dalzell の表示と配布元へのリンクを頼んでいる）の録音をつないで弾く。速さはピアノの演奏に、大きさは `dyn` に付いていく |
-| 残響 | `kanade/reverb.py` | Airwindows Verbity2（MIT、`vendor/` に同梱） |
-| ミックス | `kanade/mix.py` | 左右の広がり・音量・終わりの消え方 |
-| 測定 | `kanade/ear.py` | 音量・強弱・明るさ・広がり。美しさは測れないので、最後は人が聴いて選ぶ |
+楽譜・演奏・音・残響・ミックスは分かれていて、どれか 1 つだけを差し替えられます。AI が新しくなっても、道具はそのまま使えます。
 
-- 強弱は `score.txt` に `dyn 1:pp 16:mp 32:f` のように「小節:記号」で書く（`ppp`〜`ff`。間はなめらかにつなぐ）。書かなければ、`steady` は音の厚みと高さで決め、`ai` は演奏 AI に任せる
-- パート名が大文字（`R` `M` `L`）ならピアノ、`violin` `violin2` `viola` `cello` `contrabass` なら弦。弦のパートが無い曲はピアノだけで鳴る
-- `violin_short` `viola_short` `cello_short` は、弓を弾ませて短く弾く音。刻みに使う。鳴る長さは録音で決まり、楽譜の長さでは変わらない
-- 曲ごとの設定も `score.txt` に 1 行ずつ書く: `tempo 96`（速さ）、`sway .02`（4 小節ごとのゆるみ。書かなければ .1。刻みの強い曲は小さく）、`strings -1`（弦をピアノよりどれだけ小さくするか、dB。書かなければ -6）
-- 小節をまたぐ音は `G4:4~ | G4:2` のように `~` でつなぐ
-- `steady` は、ペダルを小節の頭で踏み替える。1 小節に和音が 2 つ以上ある曲は、ピアノの低音を `B` というパートに分けて書く。低音は次の低音まで残り、ペダルはそこで踏み替わる
-- 弦のパートごとの大きさと左右の位置は、`bowed.py` の `SEATS` で変える
-- 演奏は `make.py` の `takes`、音は `sound.py` の `SOUNDS` に関数を足すと選べる
-- AI の演奏には必ず 3 つの直しを通す: 楽譜の長さまで伸ばす（`fit_tempo` の `hold`）、濁る所でペダルを踏み替える（`clear_pedal`）、強すぎる音を抑える（`soften`）
-- 演奏 AI の学習データ（ASAP）は非商用の条件つき。大きな商用の仕事で使う前に確認し、避けたいときは `--performer steady`
-- 演奏モデルは曲を速く弾くため、`fit_tempo` が楽譜の速さに合わせて全体を伸ばす。間の取り方の比率は残る
-- 曲のフォルダはここに置かず、曲を使う側に置く。できた音は、曲のフォルダの `out/` に wav で出る
-- mp3 も要るときは `--mp3` を付ける（`ffmpeg` が要る）。付けずに作り直すと、前の音の mp3 は消える
-- 選んだ版と理由は `<曲のフォルダ>/choices.md` に 1 行ずつ残す
+## クイックスタート
 
-## 準備
+必要なもの: Linux（Windows なら WSL） / [uv](https://docs.astral.sh/uv/) / Git / g++ / curl / unzip / 空き 5GB / メモリ 8GB
 
-Python の部品を入れ、残響を組み立てる。
+**1. 取ってきて、残響を組み立てる**
 
 ```sh
+git clone https://github.com/Akkunlab/kanade.git
+cd kanade
 uv sync
 (cd vendor/airwindows && g++ -O2 -shared -fPIC -w -o verbity2.so shim.cpp Verbity2.cpp Verbity2Proc.cpp)
 ```
 
-録音とモデルは大きいので Git に入れていない。次の場所から取って置く。
+**2. 楽器の録音を取る**
 
-- ピアノ（Moonlight、833MB）: https://archive.org/download/httpswww.ir.isas.jaxa.jpcyamauchaccuratesalamander/MoonlightSalamanderGrandPianoV6.3_48khz24bit_flac.zip を展開し、`48khz24bit` や `sfz_daw` が `sounds/moonlight` の直下に来るように置く
-- 弦（VSCO 2、285MB）: https://github.com/sgossner/VSCO-2-CE の `SFZ` ブランチから、`bowed.py` の `SEATS` にある 7 つの `.sfz` と、それが読む `Strings` の録音を、フォルダの形のまま `sounds/vsco2` に置く
-- 演奏 AI のモデル（259MB）: Hugging Face の `yhj137/pianist-transformer-rendering` を `models/pianist` に置く
-- 元の Salamander（`--sound salamander` を使うときだけ）: https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html から 44.1kHz・16bit の版を取り、`SalamanderGrandPianoV3Retuned.sfz` が `sounds/salamander` の直下に来るように置く
+大きいので、このリポジトリには入れていません。ピアノが 833MB、弦が 285MB です。
+
+```sh
+mkdir -p sounds
+curl -L -o moonlight.zip https://archive.org/download/httpswww.ir.isas.jaxa.jpcyamauchaccuratesalamander/MoonlightSalamanderGrandPianoV6.3_48khz24bit_flac.zip
+unzip -q moonlight.zip -d sounds/moonlight && rm moonlight.zip
+
+git clone --depth 1 --branch SFZ --filter=blob:none --sparse https://github.com/sgossner/VSCO-2-CE.git sounds/vsco2
+git -C sounds/vsco2 sparse-checkout set \
+  'Strings/Violin Section/susVib' 'Strings/Violin Section/Spic' \
+  'Strings/Viola Section/susvib' 'Strings/Viola Section/spic' \
+  'Strings/Cello Section/susvib' 'Strings/Cello Section/spic' \
+  'Strings/Solo Contrabass/SusVib'
+```
+
+**3. 例の曲を鳴らす**
+
+```sh
+uv run make.py example --performer steady
+```
+
+AI が書いた 8 小節の曲が、`example/out/steady_moonlight.wav` にできます。
+
+**4. AI に曲を頼む**
+
+[Claude Code](https://claude.com/claude-code) に手順書をつなぎます。
+
+```sh
+mkdir -p ~/.claude/skills
+ln -s "$PWD/skills/composing-music" ~/.claude/skills/composing-music
+```
+
+「雨上がりの朝のような、静かな曲を作って」のように頼むと、メロディーの候補を何本か作るところから始まります。曲の置き場所など自分だけの決まりは、手順書と同じフォルダの `local.md` に書いておくと、AI が先に読みます（Git には入りません）。
+
+### うまく動かないとき
+
+- **ピアノの録音のダウンロードが遅い** — archive.org は遅いことがある（300KB/秒なら約 45 分）。[配布ページ](https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/)の Moonlight-Salamander V6.3 は、InfiniCLOUD からも取れる
+- **「録音が無い」と出る** — `sounds/moonlight/sfz_daw/` と `sounds/vsco2/ViolinEnsSusVib.sfz` があるか、1 段深いフォルダに入っていないかを確かめる
+- **`verbity2.so` が開けないと出る** — 手順 1 の `g++` の行を実行する
+- **弦が聞こえない** — 行の頭の名前が、下の表のとおりかを確かめる。表に無い小文字の名前は、エラーにならずに読み飛ばされる
+
+## 楽譜の書き方
+
+曲のフォルダに `score.txt` を置きます。フォルダの場所はどこでもよく、できた音はその中の `out/` に入ります。次は [example/score.txt](example/score.txt) の一部です。
+
+```text
+tempo 76
+dyn 1:p 4:mp 6:f 8:p
+
+R C5:1.5 D5:.5 A4:2 | r:1 G4:.5 A4:.5 C5:1 E5:1 | F5:1.5 E5:.5 A4:2 | r:1 F4:.5 A4:.5 D5:2
+B F2:4 | E2:4 | D2:4 | Bb1:4
+violin F4:4 | G4:4 | F4:4 | D4:4
+```
+
+| 書き方 | 意味 |
+| --- | --- |
+| `C4:1.5` | 音名・オクターブ・拍数。`C4` が真ん中のド。半音は `F#4` `Bb3` |
+| `C4+E4+G4:2` | 和音 |
+| `r:1` | 休み |
+| `\|` | 小節の区切り。1 小節は 4 拍 |
+| `G4:4~ \| G4:2` | 小節をまたいで伸ばす |
+| `#` で始まる行 | メモ |
+
+| 行の頭 | 意味 |
+| --- | --- |
+| `R` `M` `L` など、大文字の名前 | ピアノ。旋律は `R` に書く |
+| `B` | ピアノの低音。次の低音まで残り、変わる所でペダルを踏み替える。無ければ小節の頭で踏み替える |
+| `violin` `violin2` `viola` `viola2` `cello` `cello2` `contrabass` | 弦。弓で伸ばす音 |
+| `violin_short` `viola_short` `cello_short` | 弦。弓を弾ませた短い音で、刻みに使う。鳴る長さは録音で決まる |
+| `tempo 76` | 1 分の拍数。書かなければ 72 |
+| `dyn 1:p 4:mp` | 強弱。`小節:記号` で、`ppp` から `ff` まで。間はなめらかにつながる |
+| `sway .02` | 4 小節ごとに少しゆるむ量。書かなければ .1。刻みの強い曲は小さくする |
+| `strings -1` | 弦の大きさ。ピアノとの差（dB）で、書かなければ -6 |
+
+同じ名前の行は何度書いてもよく、前の続きとして読みます。
+
+## 弾き方の選び方
+
+`make.py` の `--performer` で選びます。付けなければ両方を作ります。
+
+| 名前 | 弾き方 |
+| --- | --- |
+| `steady` | 決まった規則で弾く。旋律を前に出し、4 小節ごとに少しゆるむ |
+| `ai` | 演奏 AI の Pianist Transformer が、強弱と間を付ける。`--seed 3` のように番号を変えると弾き方も変わる。`--replay` を付けると、前の演奏のまま音だけを作り直す |
+
+`ai` を使うときは、モデル（259MB）も取ります。
+
+```sh
+uv run hf download yhj137/pianist-transformer-rendering --local-dir models/pianist
+uv run make.py example --performer ai
+```
+
+mp3 も要るときは `--mp3` を付けます（ffmpeg が要ります）。
+
+## できないこと
+
+- 拍子は 4/4 だけ
+- 楽器はピアノと弦だけ。歌・管楽器・打楽器は鳴らせない
+- 動くことを確かめたのは Linux（WSL2）だけ
+- 2 分半の曲で、約 1 分半とメモリ 3.4GB がかかる
+
+## 開発
+
+```
+make.py            楽譜から wav までを通して作り、音量や明るさを測る
+kanade/
+├── score.py       楽譜を読む
+├── perform.py     演奏。steady の規則と、演奏 AI の出力の直し
+├── align.py       楽譜の音と、弾いた音を対応させる
+├── sound.py       ピアノの録音を鳴らす
+├── bowed.py       弦の録音をつないで弾く。左右の位置と大きさは SEATS
+├── reverb.py      残響
+├── mix.py         左右の広がり・音量・終わりの消え方
+└── ear.py         測定
+skills/            AI に渡す手順書と、楽譜を調べる・音を測る・順番を伏せる道具
+example/           例の曲
+vendor/            同梱しているほかの人のコード
+```
+
+演奏は `make.py` の `takes` に、ピアノの音は `sound.py` の `SOUNDS` に関数を足すと、引数で選べるようになります。演奏 AI の出力には、必ず 3 つの直しを通します。
+
+- `fit_tempo` — 楽譜の速さに合わせ、早く切れた音を楽譜の長さまで伸ばす
+- `clear_pedal` — 音が濁る所でペダルを踏み替える
+- `soften` — 強すぎる音を抑える
+
+## 出典・ライセンス
+
+kanade のコードは [MIT](LICENSE) です。録音とモデルは、それぞれの配布元の条件に従います。
+
+| 使っている物 | 作者 | ライセンス |
+| --- | --- | --- |
+| ピアノの録音 [Moonlight-Salamander Grand Piano V6.3](https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/) | Chisato Yamauchi | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| その元の録音 [Salamander Grand Piano](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html) | Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 弦の録音 [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) | Versilian Studios / Sam Gossner、Ivy Audio / Simon Dalzell | CC0 1.0 |
+| 残響 [Airwindows](https://github.com/airwindows/airwindows) の Verbity2（同梱） | Chris Johnson | MIT |
+| 演奏 AI [Pianist Transformer](https://github.com/yhj137/PianistTransformer)（コードだけ同梱） | Hong-Jie You ほか | Apache-2.0 |
+| 録音を鳴らす [sfizz](https://sfztools.github.io/sfizz/) と [pysfizz](https://github.com/tiianhk/pysfizz) | SFZTools、Haokun Tian | BSD-2-Clause |
+
+同梱したコードの版と、変えた所は [vendor/README.md](vendor/README.md) にあります。
+
+### できた曲を公開するとき
+
+ピアノの録音は、作者の表示が必要です。弦は義務ではありませんが、作者が表示とリンクを頼んでいます。次の文をそのまま使えます。
+
+```text
+Piano: Moonlight-Salamander Grand Piano V6.3 by Chisato Yamauchi, based on Salamander Grand Piano by Alexander Holm (CC BY 3.0)
+https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/
+https://creativecommons.org/licenses/by/3.0/
+
+Strings: VSCO 2 Community Edition by Versilian Studios / Sam Gossner and Ivy Audio / Simon Dalzell (CC0)
+https://versilian-studios.com/vsco-community/
+```
+
+演奏 AI は、仕上げの学習に非商用の条件が付いたデータ（[ASAP](https://github.com/fosfrancesco/asap-dataset)）を使っています。仕事で使う曲は、条件を確かめるか、`--performer steady` で作ってください。
