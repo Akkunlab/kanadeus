@@ -3,6 +3,7 @@ from miditoolkit import Instrument, MidiFile, Note, TempoChange
 
 TPB = 500
 MARKS = {"ppp": 32, "pp": 38, "p": 46, "mp": 54, "mf": 64, "f": 76, "ff": 88}
+SETTINGS = {"tempo": 72.0, "sway": 0.1, "strings": -6.0}
 PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 
@@ -13,17 +14,23 @@ def midi_number(name):
     return PC[m[1]] + {"#": 1, "b": -1, "": 0}[m[2]] + 12 * (int(m[3]) + 1)
 
 
+def read_settings(path):
+    found = dict(SETTINGS)
+    for line in open(path, encoding="utf-8"):
+        head, _, body = line.strip().partition(" ")
+        if head in SETTINGS:
+            found[head] = float(body)
+    return found
+
+
 def read_parts(path):
-    tempo, pos, parts, held = 72.0, {}, {}, {}
+    pos, parts, held = {}, {}, {}
     for line in open(path, encoding="utf-8"):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         head, body = line.split(None, 1)
-        if head == "tempo":
-            tempo = float(body)
-            continue
-        if head == "dyn":
+        if head == "dyn" or head in SETTINGS:
             continue
         notes = parts.setdefault(head, [])
         for bar in body.split("|"):
@@ -50,7 +57,7 @@ def read_parts(path):
         raise ValueError("曲の終わりに ~ が残っている")
     if len(set(pos.values())) != 1:
         raise ValueError(f"パートの長さが違う: {pos}")
-    return tempo, {head: sorted(notes) for head, notes in parts.items()}
+    return read_settings(path)["tempo"], {head: sorted(notes) for head, notes in parts.items()}
 
 
 def read_score(path):

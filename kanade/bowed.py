@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -16,8 +17,11 @@ SEATS = {
     "cello": ("CelloEnsSusVib.sfz", 0.45, 0.0),
     "cello2": ("CelloEnsSusVib.sfz", 0.45, 0.0),
     "contrabass": ("ContrabassSusVB.sfz", 0.3, -5.0),
+    "violin_short": ("ViolinEnsSpic.sfz", -0.45, 4.0),
+    "viola_short": ("ViolaEnsSpic.sfz", 0.2, 2.0),
+    "cello_short": ("CelloEnsSpic.sfz", 0.45, 4.0),
 }
-SOFT, LOUD, SLOT = 40, 100, 12.0
+SOFT, LOUD, SLOT, SHORT_SLOT = 40, 100, 12.0, 2.5
 JOIN, REBOW, RELEASE = (int(s * SR) for s in (0.14, 0.5, 0.6))
 DISTANCE = 3000
 
@@ -63,6 +67,44 @@ def swell(length, n, joined, held):
     return 10 ** (db / 20)
 
 
+def hits(sfz, pitches):
+    slots = [(i * SHORT_SLOT, p, v) for i, (p, v) in enumerate((p, v) for p in pitches for v in (SOFT, LOUD) for _ in range(2))]
+    audio = sfizz([(t, t + SHORT_SLOT - 0.5, p, v) for t, p, v in slots], [], tail=1, sfz=sfz)
+    takes = {}
+    for t, p, v in slots:
+        x = audio[:, int(t * SR) : int((t + SHORT_SLOT) * SR)].astype(np.float64)
+        x[:, -RELEASE:] *= np.linspace(1, 0, RELEASE)
+        loud = envelope(x, 0.03)
+        takes.setdefault((p, v), []).append((x / loud.max(), int(np.argmax(loud > loud.max() / 2))))
+    return takes
+
+
+def seated(out, notes, pan, gain):
+    lowest = 440 * 2 ** ((min(p for _, _, p in notes) - 69) / 12)
+    out = sosfilt(butter(2, 0.7 * lowest, "highpass", fs=SR, output="sos"), out, axis=1)
+    out = sosfilt(butter(1, DISTANCE, fs=SR, output="sos"), out, axis=1)
+    mid, side, angle = out.mean(0), (out[0] - out[1]) * 0.3, (pan + 1) * np.pi / 4
+    return np.stack([np.cos(angle) * mid * 2**0.5 + side, np.sin(angle) * mid * 2**0.5 - side]) * 10 ** (gain / 20)
+
+
+def bounce(notes, seat, clock, dynamics, total, rng):
+    sfz, pan, gain = SEATS[seat]
+    takes = hits(VSCO / sfz, sorted({p for _, _, p in notes}))
+    out, struck = np.zeros((2, total)), Counter()
+    for s, _, p in notes:
+        mark = np.interp(s, *zip(*dynamics))
+        colour = np.clip((mark - 46) / 36, 0, 1) * np.pi / 2
+        level = 10 ** ((0.4 * (mark - 64) - (0 if s % 1 == 0 else 2.5) + rng.normal(0, 0.7)) / 20)
+        begin = int((np.interp(s, *clock) + rng.normal(0, 0.005)) * SR)
+        for v, weight in ((SOFT, np.cos), (LOUD, np.sin)):
+            x, ready = takes[p, v][struck[p] % 2]
+            at = begin - ready
+            first, last = max(0, -at), min(x.shape[1], total - at)
+            out[:, at + first : at + last] += x[:, first:last] * level * weight(colour)
+        struck[p] += 1
+    return seated(out, notes, pan, gain)
+
+
 def play(notes, seat, clock, dynamics, total, rng):
     sfz, pan, gain = SEATS[seat]
     takes = recordings(VSCO / sfz, sorted({p for _, _, p in notes}))
@@ -87,12 +129,9 @@ def play(notes, seat, clock, dynamics, total, rng):
             out[:, at : at + n] += x[:, :n] * shape
             aim[at : at + n] += shape**2
     out *= np.clip(np.sqrt(aim) / envelope(out, 0.3), 0.5, 2) ** 0.7
-    lowest = 440 * 2 ** ((min(p for _, _, p in notes) - 69) / 12)
-    out = sosfilt(butter(2, 0.7 * lowest, "highpass", fs=SR, output="sos"), out, axis=1)
-    out = sosfilt(butter(1, DISTANCE, fs=SR, output="sos"), out, axis=1)
-    mid, side, angle = out.mean(0), (out[0] - out[1]) * 0.3, (pan + 1) * np.pi / 4
-    return np.stack([np.cos(angle) * mid * 2**0.5 + side, np.sin(angle) * mid * 2**0.5 - side]) * 10 ** (gain / 20)
+    return seated(out, notes, pan, gain)
 
 
 def strings(parts, clock, dynamics, total, seed=1):
-    return sum(play(notes, seat, clock, dynamics, total, np.random.default_rng([seed, i])) for i, (seat, notes) in enumerate(parts.items()))
+    how = lambda seat: bounce if seat.endswith("_short") else play
+    return sum(how(seat)(notes, seat, clock, dynamics, total, np.random.default_rng([seed, i])) for i, (seat, notes) in enumerate(parts.items()))
